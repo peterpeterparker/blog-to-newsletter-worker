@@ -10,5 +10,17 @@ key = "TELEGRAM_SECRET"
 value = ""
 
 [[worker.env]]
-key = "MAILCHIMP_API_KEY"
+key = "NEWSLETTER_PROVIDER"
+value = "listmonk"
+
+[[worker.env]]
+key = "LISTMONK_URL"
+value = ""
+
+[[worker.env]]
+key = "LISTMONK_API_USER"
+value = ""
+
+[[worker.env]]
+key = "LISTMONK_API_TOKEN"
 value = ""
