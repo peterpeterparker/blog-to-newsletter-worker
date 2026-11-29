@@ -54,6 +54,48 @@ describe("Worker", () => {
     vi.unstubAllEnvs();
   });
 
+  it("should return 500 if newsletter provider is unknown", async () => {
+    vi.stubEnv("NEWSLETTER_PROVIDER", "sendgrid");
+    const response = await worker.fetch(makeRequest({}));
+    expect(response.status).toBe(500);
+  });
+
+  it("should return 500 if listmonk is the provider but its config is missing", async () => {
+    vi.stubEnv("NEWSLETTER_PROVIDER", "listmonk");
+    const response = await worker.fetch(makeRequest({}));
+    expect(response.status).toBe(500);
+  });
+
+  it("should not require MAILCHIMP_API_KEY when listmonk is the provider", async () => {
+    vi.stubEnv("NEWSLETTER_PROVIDER", "Listmonk");
+    vi.stubEnv("MAILCHIMP_API_KEY", "");
+    vi.stubEnv("LISTMONK_URL", "https://listmonk.test");
+    vi.stubEnv("LISTMONK_API_USER", "api-user");
+    vi.stubEnv("LISTMONK_API_TOKEN", "api-token");
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("{}", { status: 200 }));
+
+    const response = await worker.fetch(makeRequest(makeCallbackQuery("send:42")));
+
+    expect(response.status).toBe(200);
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe("https://listmonk.test/api/campaigns/42/status");
+  });
+
+  it("should default to mailchimp when NEWSLETTER_PROVIDER is empty", async () => {
+    vi.stubEnv("NEWSLETTER_PROVIDER", "");
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("{}", { status: 200 }));
+
+    const response = await worker.fetch(makeRequest(makeCallbackQuery("send:campaign123")));
+
+    expect(response.status).toBe(200);
+    expect(fetchSpy.mock.calls[0]?.[0]).toContain("us21.api.mailchimp.com");
+  });
+
   it("should return 400 for unknown routes", async () => {
     const response = await worker.fetch(makeRequest({}, { url: "https://example.com/unknown" }));
     expect(response.status).toBe(400);

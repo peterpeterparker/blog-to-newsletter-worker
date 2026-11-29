@@ -1,4 +1,4 @@
-import { type Env, EnvSchema } from "./common/types";
+import { EnvSchema } from "./common/types";
 import { TelegramCallback } from "./callback/telegram/telegram";
 import type { ExportedHandler } from "kyushu-types";
 
@@ -11,10 +11,14 @@ export default {
       };
     }
 
-    const processEnv: Partial<Env> = {
+    const processEnv: Record<string, string | undefined> = {
       TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
       TELEGRAM_SECRET: process.env.TELEGRAM_SECRET,
+      NEWSLETTER_PROVIDER: process.env.NEWSLETTER_PROVIDER?.trim().toLowerCase() || "mailchimp",
       MAILCHIMP_API_KEY: process.env.MAILCHIMP_API_KEY,
+      LISTMONK_URL: process.env.LISTMONK_URL,
+      LISTMONK_API_USER: process.env.LISTMONK_API_USER,
+      LISTMONK_API_TOKEN: process.env.LISTMONK_API_TOKEN,
     };
 
     const envParsed = EnvSchema.safeParse(processEnv);
