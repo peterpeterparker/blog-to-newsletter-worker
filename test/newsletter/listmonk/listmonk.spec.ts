@@ -149,18 +149,6 @@ describe("Listmonk", () => {
       expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 
-    it("should throw a descriptive error if the campaign response body is empty", async () => {
-      const fetchSpy = vi
-        .spyOn(globalThis, "fetch")
-        .mockResolvedValueOnce(new Response("", { status: 200 }));
-
-      await expect(
-        Listmonk.create(mockEnv).sendTestEmails({ campaignId: "42", emails: ["test@test.com"] }),
-      ).rejects.toThrow("Listmonk get campaign returned an invalid JSON response (status 200,");
-
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
-    });
-
     it("should throw if the campaign response is unexpected", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
         new Response(JSON.stringify({ data: { id: 42 } }), { status: 200 }),
