@@ -1,4 +1,4 @@
-import type { Factory } from "../common/types.ts";
+import type { Factory } from "../common/types";
 import type { WorkerRequest, WorkerResponse } from "kyushu-types";
 
 interface Callback {
