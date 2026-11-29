@@ -99,12 +99,36 @@ export class Listmonk {
       throw new Error(`Listmonk get campaign failed: ${await res.text()}`);
     }
 
-    const parsed = ListmonkCampaignResponseSchema.safeParse(await res.json());
+    const text = await res.text();
+
+    console.log("**DEBUG**:", text);
+
+    const json = (() => {
+      try {
+        return JSON.parse(text);
+      } catch (err: unknown) {
+        throw new Error(
+          `Listmonk get campaign returned an invalid JSON response (status ${res.status}, ${this.#describeHeaders(res)}): "${text.slice(0, 500)}"`,
+          { cause: err },
+        );
+      }
+    })();
+
+    const parsed = ListmonkCampaignResponseSchema.safeParse(json);
 
     if (!parsed.success) {
-      throw parsed.error;
+      throw new Error(
+        `Listmonk get campaign returned an unexpected response (status ${res.status}): "${text.slice(0, 500)}"`,
+        { cause: parsed.error },
+      );
     }
 
     return parsed.data.data;
+  }
+
+  #describeHeaders(res: Response): string {
+    return ["content-type", "content-length", "content-encoding", "transfer-encoding"]
+      .map((name) => `${name}: ${res.headers.get(name) ?? "-"}`)
+      .join(", ");
   }
 }
