@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { Mailchimp } from "../../../src/newsletter/mailchimp/mailchimp";
+import type { MailchimpEnv } from "../../../src/common/types";
 
 const mockEnv = {
   TELEGRAM_BOT_TOKEN: "test-bot-token",
   TELEGRAM_SECRET: "a".repeat(32),
+  NEWSLETTER_PROVIDER: "mailchimp",
   MAILCHIMP_API_KEY: "test-mailchimp-key-us21",
-} satisfies Env;
+} satisfies MailchimpEnv;
 
 describe("Mailchimp", () => {
   afterEach(() => {
