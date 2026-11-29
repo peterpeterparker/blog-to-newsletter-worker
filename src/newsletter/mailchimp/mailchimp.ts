@@ -1,5 +1,6 @@
-import { Env } from "../../common/types";
-import { MailchimpPayload, MailchimpSendTestEmailCodec, MailchimpTestEmailsPayload } from "./types";
+import type { MailchimpEnv } from "../../common/types";
+import type { CampaignPayload, TestEmailsPayload } from "../../common/newsletter";
+import { MailchimpSendTestEmailCodec } from "./types";
 import { NewsletterProvider } from "../_newsletter";
 
 @NewsletterProvider
@@ -18,13 +19,13 @@ export class Mailchimp {
     };
   }
 
-  static create(env: Env): Mailchimp {
+  static create(env: MailchimpEnv): Mailchimp {
     const { MAILCHIMP_API_KEY } = env;
 
     return new this({ apiKey: MAILCHIMP_API_KEY });
   }
 
-  async sendCampaign({ campaignId }: MailchimpPayload): Promise<void> {
+  async sendCampaign({ campaignId }: CampaignPayload): Promise<void> {
     const res = await fetch(`${this.#apiUrl}/campaigns/${campaignId}/actions/send`, {
       method: "POST",
       headers: this.#requestHeaders,
@@ -35,7 +36,7 @@ export class Mailchimp {
     }
   }
 
-  async deleteCampaign({ campaignId }: MailchimpPayload): Promise<void> {
+  async deleteCampaign({ campaignId }: CampaignPayload): Promise<void> {
     const res = await fetch(`${this.#apiUrl}/campaigns/${campaignId}`, {
       method: "DELETE",
       headers: this.#requestHeaders,
@@ -46,7 +47,7 @@ export class Mailchimp {
     }
   }
 
-  async sendTestEmails({ campaignId, emails }: MailchimpTestEmailsPayload): Promise<void> {
+  async sendTestEmails({ campaignId, emails }: TestEmailsPayload): Promise<void> {
     const res = await fetch(`${this.#apiUrl}/campaigns/${campaignId}/actions/test`, {
       method: "POST",
       headers: this.#requestHeaders,
