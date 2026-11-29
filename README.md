@@ -2,13 +2,13 @@
 
 Webhook callbacks for the [blog-to-newsletter-action](https://github.com/peterpeterparker/blog-to-newsletter-action).
 
-A [Kyushu](https://kyushu.dev) worker deployed on your VPS that listens for Telegram button taps — Discard, Approve, or Send Test Email — and calls the Mailchimp API to act on your newsletter draft.
+A [Kyushu](https://kyushu.dev) worker deployed on your VPS that listens for Telegram button taps — Discard, Approve, or Send Test Email — and calls the Mailchimp or listmonk API to act on your newsletter draft.
 
 ## How it works
 
 You tap a button in Telegram
 → Telegram calls this worker (webhook)
-→ Worker calls Mailchimp:
+→ Worker calls Mailchimp or listmonk:
 
 - [🗑 Discard] → deletes the draft
 - [✅ Approve & Send] → sends the campaign
@@ -30,11 +30,29 @@ The repo includes a GitHub Actions workflow that builds the worker and publishes
 
 Set the following environment variables in your Kyushu server configuration:
 
-| Secret               | Description                               |
-| -------------------- | ----------------------------------------- |
-| `TELEGRAM_BOT_TOKEN` | From [@BotFather](https://t.me/BotFather) |
-| `TELEGRAM_SECRET`    | A random string (min 32 chars)            |
-| `MAILCHIMP_API_KEY`  | Mailchimp → Account → Extras → API keys   |
+| Secret                | Description                                                            |
+| --------------------- | ---------------------------------------------------------------------- |
+| `TELEGRAM_BOT_TOKEN`  | From [@BotFather](https://t.me/BotFather)                              |
+| `TELEGRAM_SECRET`     | A random string (min 32 chars)                                         |
+| `NEWSLETTER_PROVIDER` | `mailchimp` (default) or `listmonk` — must match the action's provider |
+
+### Mailchimp
+
+Required when `NEWSLETTER_PROVIDER` is `mailchimp` or not set.
+
+| Secret              | Description                             |
+| ------------------- | --------------------------------------- |
+| `MAILCHIMP_API_KEY` | Mailchimp → Account → Extras → API keys |
+
+### listmonk
+
+Required when `NEWSLETTER_PROVIDER` is `listmonk`.
+
+| Secret               | Description                                                              |
+| -------------------- | ------------------------------------------------------------------------ |
+| `LISTMONK_URL`       | Base URL of your listmonk instance (e.g. `https://listmonk.website.com`) |
+| `LISTMONK_API_USER`  | listmonk API user name (**Admin → Users**)                               |
+| `LISTMONK_API_TOKEN` | Token of the listmonk API user                                           |
 
 ## Register the Telegram webhook
 
