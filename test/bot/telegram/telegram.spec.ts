@@ -5,6 +5,7 @@ import { Env } from "../../../src/common/types";
 const mockEnv: Env = {
   TELEGRAM_BOT_TOKEN: "test-bot-token",
   TELEGRAM_SECRET: "a".repeat(32),
+  NEWSLETTER_PROVIDER: "mailchimp",
   MAILCHIMP_API_KEY: "test-mailchimp-key-us21",
 };
 
