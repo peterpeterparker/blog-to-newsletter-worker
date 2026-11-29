@@ -6,11 +6,9 @@ import {
   TelegramUpdateSchema,
   TestCallbackDataSchema,
 } from "./types";
-import { Mailchimp } from "../../newsletter/mailchimp/mailchimp";
-import {
-  MailchimpPayload,
-  MailchimpSendTestEmailBodySchema,
-} from "../../newsletter/mailchimp/types";
+import { createNewsletterProvider } from "../../newsletter/factory";
+import type { Newsletter } from "../../newsletter/_newsletter";
+import { type CampaignPayload, TestEmailsBodySchema } from "../../common/newsletter";
 import { TelegramBot } from "../../bot/telegram/telegram";
 import type { WorkerRequest, WorkerResponse } from "kyushu-types";
 
@@ -89,20 +87,22 @@ export class TelegramCallback {
     const [action, campaignId] = data.split(":");
 
     const tg = TelegramBot.create(this.#env);
+    const newsletter = createNewsletterProvider(this.#env);
 
     const exec = async (): Promise<Result> => {
       switch (action) {
         case "send": {
-          return await this.#send({ mailchimpPayload: { campaignId }, callbackQuery, tg });
+          return await this.#send({ payload: { campaignId }, callbackQuery, tg, newsletter });
         }
         case "discard": {
-          return await this.#discard({ mailchimpPayload: { campaignId }, callbackQuery, tg });
+          return await this.#discard({ payload: { campaignId }, callbackQuery, tg, newsletter });
         }
         case "test": {
           return await this.#sendTestEmails({
-            mailchimpPayload: { campaignId },
+            payload: { campaignId },
             callbackQuery,
             tg,
+            newsletter,
           });
         }
         default:
@@ -137,16 +137,18 @@ export class TelegramCallback {
   }
 
   async #send({
-    mailchimpPayload,
+    payload,
     callbackQuery,
     tg,
+    newsletter,
   }: {
-    mailchimpPayload: MailchimpPayload;
+    payload: CampaignPayload;
     callbackQuery: Omit<TelegramCallbackQuery, "data">;
     tg: TelegramBot;
+    newsletter: Newsletter;
   }): Promise<Result> {
     try {
-      await Mailchimp.create(this.#env).sendCampaign(mailchimpPayload);
+      await newsletter.sendCampaign(payload);
 
       await tg.answer({
         callbackQueryId: callbackQuery.id,
@@ -166,16 +168,18 @@ export class TelegramCallback {
   }
 
   async #discard({
-    mailchimpPayload,
+    payload,
     callbackQuery,
     tg,
+    newsletter,
   }: {
-    mailchimpPayload: MailchimpPayload;
+    payload: CampaignPayload;
     callbackQuery: Omit<TelegramCallbackQuery, "data">;
     tg: TelegramBot;
+    newsletter: Newsletter;
   }): Promise<Result> {
     try {
-      await Mailchimp.create(this.#env).deleteCampaign(mailchimpPayload);
+      await newsletter.deleteCampaign(payload);
 
       await tg.answer({
         callbackQueryId: callbackQuery.id,
@@ -195,13 +199,15 @@ export class TelegramCallback {
   }
 
   async #sendTestEmails({
-    mailchimpPayload,
+    payload,
     callbackQuery,
     tg,
+    newsletter,
   }: {
-    mailchimpPayload: MailchimpPayload;
+    payload: CampaignPayload;
     callbackQuery: TelegramCallbackQuery;
     tg: TelegramBot;
+    newsletter: Newsletter;
   }): Promise<Result> {
     const testDataParsed = TestCallbackDataSchema.safeParse(callbackQuery.data);
 
@@ -213,7 +219,7 @@ export class TelegramCallback {
 
     const emails = (callbackEmails ?? "").split(",").map((email) => email.trim());
 
-    const emailsParsed = MailchimpSendTestEmailBodySchema.safeParse({ emails });
+    const emailsParsed = TestEmailsBodySchema.safeParse({ emails });
 
     if (!emailsParsed.success) {
       return { status: "error", err: emailsParsed.error };
@@ -222,8 +228,8 @@ export class TelegramCallback {
     const { data } = emailsParsed;
 
     try {
-      await Mailchimp.create(this.#env).sendTestEmails({
-        ...mailchimpPayload,
+      await newsletter.sendTestEmails({
+        ...payload,
         ...data,
       });
 
