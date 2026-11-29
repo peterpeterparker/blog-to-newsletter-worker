@@ -19,9 +19,6 @@ You tap a button in Telegram
 
 This repo is meant to be **forked**. Once you have your own copy, you can deploy it to your server and wire it up to your Telegram bot.
 
-> [!TIP]
-> A Cloudflare Worker implementation is available in the [`cloudflare`](https://github.com/peterpeterparker/blog-to-newsletter-worker/tree/cloudflare) branch if you prefer that approach. Note that it does not support listmonk yet.
-
 ## Deployment
 
 The repo includes a GitHub Actions workflow that builds the worker and publishes it as a GitHub release on every new tag. From there, you can deploy it to any server running [Kyushu](https://kyushu.dev).
