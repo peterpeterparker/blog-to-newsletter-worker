@@ -1,10 +1,10 @@
-import type { Factory } from "../common/types.ts";
-import { MailchimpPayload, MailchimpTestEmailsPayload } from "./mailchimp/types";
+import type { Factory } from "../common/types";
+import type { CampaignPayload, TestEmailsPayload } from "../common/newsletter";
 
-interface Newsletter {
-  sendCampaign(params: MailchimpPayload): Promise<void>;
-  deleteCampaign(params: MailchimpPayload): Promise<void>;
-  sendTestEmails(params: MailchimpTestEmailsPayload): Promise<void>;
+export interface Newsletter {
+  sendCampaign(params: CampaignPayload): Promise<void>;
+  deleteCampaign(params: CampaignPayload): Promise<void>;
+  sendTestEmails(params: TestEmailsPayload): Promise<void>;
 }
 
 export function NewsletterProvider(_constructor: Factory<Newsletter>) {}

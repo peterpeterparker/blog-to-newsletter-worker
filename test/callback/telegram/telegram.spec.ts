@@ -5,7 +5,17 @@ import { TelegramCallback } from "../../../src/callback/telegram/telegram";
 const mockEnv: Env = {
   TELEGRAM_BOT_TOKEN: "test-bot-token",
   TELEGRAM_SECRET: "a".repeat(32),
+  NEWSLETTER_PROVIDER: "mailchimp",
   MAILCHIMP_API_KEY: "test-mailchimp-key-us21",
+};
+
+const mockListmonkEnv: Env = {
+  TELEGRAM_BOT_TOKEN: "test-bot-token",
+  TELEGRAM_SECRET: "a".repeat(32),
+  NEWSLETTER_PROVIDER: "listmonk",
+  LISTMONK_URL: "https://listmonk.test",
+  LISTMONK_API_USER: "api-user",
+  LISTMONK_API_TOKEN: "api-token",
 };
 
 const secret = "a".repeat(32);
@@ -168,6 +178,78 @@ describe("TelegramCallback", () => {
       const url = new URL(request.url);
 
       const response = await TelegramCallback.create(mockEnv).handle({ url, request });
+
+      expect(response.status).toBe(500);
+    });
+  });
+  describe("handle with listmonk", () => {
+    const callUrls = (fetchSpy: { mock: { calls: unknown[][] } }): string[] =>
+      fetchSpy.mock.calls.map(([url]) => url as string);
+
+    it("should send the campaign with listmonk", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response("{}", { status: 200 }));
+
+      const request = makeRequest(makeCallbackQuery("send:42"));
+      const url = new URL(request.url);
+
+      const response = await TelegramCallback.create(mockListmonkEnv).handle({ url, request });
+
+      expect(response.status).toBe(200);
+
+      const [campaignUrl, options] = fetchSpy.mock.calls[0] as [string, RequestInit];
+      expect(campaignUrl).toBe("https://listmonk.test/api/campaigns/42/status");
+      expect(options.method).toBe("PUT");
+      expect(callUrls(fetchSpy).some((url) => url.includes("mailchimp"))).toBe(false);
+    });
+
+    it("should discard the campaign with listmonk", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response("{}", { status: 200 }));
+
+      const request = makeRequest(makeCallbackQuery("discard:42"));
+      const url = new URL(request.url);
+
+      const response = await TelegramCallback.create(mockListmonkEnv).handle({ url, request });
+
+      expect(response.status).toBe(200);
+
+      const [campaignUrl, options] = fetchSpy.mock.calls[0] as [string, RequestInit];
+      expect(campaignUrl).toBe("https://listmonk.test/api/campaigns/42");
+      expect(options.method).toBe("DELETE");
+    });
+
+    it("should send test emails with listmonk", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ data: { id: 42, lists: [{ id: 3 }] } }), { status: 200 }),
+        )
+        .mockResolvedValue(new Response("{}", { status: 200 }));
+
+      const request = makeRequest(makeCallbackQuery("test:42:test@test.com"));
+      const url = new URL(request.url);
+
+      const response = await TelegramCallback.create(mockListmonkEnv).handle({ url, request });
+
+      expect(response.status).toBe(200);
+      expect(callUrls(fetchSpy).slice(0, 2)).toEqual([
+        "https://listmonk.test/api/campaigns/42",
+        "https://listmonk.test/api/campaigns/42/test",
+      ]);
+    });
+
+    it("should return 500 if listmonk send fails", async () => {
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response("Error", { status: 500 }))
+        .mockResolvedValue(new Response("{}", { status: 200 }));
+
+      const request = makeRequest(makeCallbackQuery("send:42"));
+      const url = new URL(request.url);
+
+      const response = await TelegramCallback.create(mockListmonkEnv).handle({ url, request });
 
       expect(response.status).toBe(500);
     });
